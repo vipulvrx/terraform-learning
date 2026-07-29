@@ -1,0 +1,617 @@
+# Module 2: Installation & Setup
+
+> **Goal:** By the end of this module, you will have Terraform installed, understand the required tools, configure AWS credentials, set up your project, and be ready to create your first infrastructure.
+
+---
+
+# Topics Covered
+
+1. Prerequisites
+2. Installing Terraform
+3. Installing AWS CLI
+4. Configuring AWS Credentials
+5. Understanding Terraform CLI
+6. Setting up VS Code
+7. Recommended VS Code Extensions
+8. Verifying Installation
+9. Creating Your First Terraform Project
+10. Terraform Project Structure
+11. Environment Variables
+12. Industry Best Practices
+
+---
+
+# 1. Prerequisites
+
+Before using Terraform, you need a cloud platform where resources will be created.
+
+Terraform itself **does not create servers**. It sends requests to cloud providers like AWS, Azure, or GCP.
+
+For this course, we'll use **AWS**.
+
+### Required Software
+
+* Terraform
+* AWS Account
+* AWS CLI
+* Visual Studio Code
+* Git (recommended)
+
+---
+
+## Real-World Scenario
+
+Suppose your company asks you:
+
+> "Create 20 EC2 servers in AWS."
+
+Terraform needs:
+
+* AWS Account
+* Permission to create EC2
+* AWS API Access
+
+Without credentials, Terraform cannot communicate with AWS.
+
+---
+
+# 2. Installing Terraform
+
+Terraform is a single executable binary.
+
+### Windows
+
+1. Download Terraform.
+2. Extract the ZIP.
+3. Place `terraform.exe` in a folder (for example, `C:\Terraform`).
+4. Add that folder to the system `PATH`.
+
+### Linux
+
+```bash
+sudo apt update
+sudo apt install terraform
+```
+
+Or download the binary and place it in `/usr/local/bin`.
+
+### macOS
+
+```bash
+brew install terraform
+```
+
+---
+
+## Verify Installation
+
+Run:
+
+```bash
+terraform version
+```
+
+Example output:
+
+```text
+Terraform v1.8.x
+```
+
+If you see the version, Terraform is installed correctly.
+
+---
+
+## Common Errors
+
+### Error
+
+```text
+terraform is not recognized
+```
+
+Reason:
+
+Terraform is not added to the `PATH`.
+
+Solution:
+
+Add the Terraform executable directory to the system `PATH`.
+
+---
+
+# 3. Installing AWS CLI
+
+Terraform talks to AWS through AWS APIs.
+
+AWS CLI helps you configure authentication.
+
+Install AWS CLI from the official installer for your operating system.
+
+Verify:
+
+```bash
+aws --version
+```
+
+Example:
+
+```text
+aws-cli/2.x.x
+```
+
+---
+
+## Why Do We Need AWS CLI?
+
+Terraform needs credentials such as:
+
+* Access Key
+* Secret Key
+* Region
+
+AWS CLI stores these securely for Terraform to use.
+
+---
+
+# 4. AWS Credentials
+
+Terraform never asks for your AWS username and password.
+
+Instead, AWS uses:
+
+* Access Key ID
+* Secret Access Key
+
+Think of them as:
+
+* **Access Key** → Username
+* **Secret Key** → Password
+
+---
+
+## Configure Credentials
+
+Run:
+
+```bash
+aws configure
+```
+
+You'll be prompted for:
+
+```text
+AWS Access Key ID:
+AWS Secret Access Key:
+Default region:
+Output format:
+```
+
+Example:
+
+```text
+AWS Access Key ID: AKIA************
+AWS Secret Access Key: ****************
+Default Region: ap-south-1
+Output Format: json
+```
+
+---
+
+## Where Are Credentials Stored?
+
+### Windows
+
+```text
+C:\Users\<username>\.aws\
+```
+
+### Linux/macOS
+
+```text
+~/.aws/
+```
+
+Files:
+
+```text
+credentials
+config
+```
+
+---
+
+## Example
+
+`credentials`
+
+```ini
+[default]
+aws_access_key_id=AKIA....
+aws_secret_access_key=xxxxxxxx
+```
+
+`config`
+
+```ini
+[default]
+region=ap-south-1
+output=json
+```
+
+Terraform reads these files automatically.
+
+---
+
+# 5. Understanding Terraform CLI
+
+Terraform is a **CLI (Command Line Interface)** tool.
+
+You interact with it using commands.
+
+Examples:
+
+```bash
+terraform init
+terraform plan
+terraform apply
+terraform destroy
+terraform fmt
+terraform validate
+terraform version
+```
+
+We'll learn each command in detail later.
+
+---
+
+## Real-World Example
+
+A Jenkins pipeline may execute:
+
+```bash
+terraform init
+terraform plan
+terraform apply -auto-approve
+```
+
+No engineer needs to log in to the AWS Console.
+
+Everything is automated.
+
+---
+
+# 6. Setting Up VS Code
+
+VS Code is the most commonly used editor for Terraform.
+
+Benefits:
+
+* Syntax highlighting
+* Auto-completion
+* Error detection
+* Formatting
+* Easy navigation
+
+---
+
+# 7. Recommended Extensions
+
+Install these extensions:
+
+### HashiCorp Terraform
+
+Provides:
+
+* Syntax highlighting
+* Auto-complete
+* Formatting
+* Validation
+
+---
+
+### YAML
+
+Useful when working with:
+
+* GitHub Actions
+* Kubernetes
+* Ansible
+
+---
+
+### GitLens
+
+Shows:
+
+* Git history
+* File changes
+* Author information
+
+---
+
+### AWS Toolkit
+
+Allows you to:
+
+* Browse AWS resources
+* Manage AWS profiles
+* View Lambda logs
+* Interact with AWS services
+
+---
+
+# 8. Verify Everything
+
+Run:
+
+```bash
+terraform version
+```
+
+```bash
+aws --version
+```
+
+Verify credentials:
+
+```bash
+aws sts get-caller-identity
+```
+
+Example output:
+
+```json
+{
+  "Account": "123456789012",
+  "UserId": "AIDA...",
+  "Arn": "arn:aws:iam::123456789012:user/devops"
+}
+```
+
+If this works, Terraform will be able to authenticate with AWS.
+
+---
+
+# 9. Creating Your First Terraform Project
+
+Create a folder:
+
+```text
+terraform-learning/
+```
+
+Inside it:
+
+```text
+terraform-learning/
+```
+
+Initially, it's empty.
+
+Later, you'll add Terraform files such as `main.tf`, `variables.tf`, and `outputs.tf`.
+
+---
+
+## Industry Folder Example
+
+```text
+terraform-project/
+
+├── environments/
+│   ├── dev/
+│   ├── qa/
+│   ├── uat/
+│   └── prod/
+│
+├── modules/
+│   ├── ec2/
+│   ├── vpc/
+│   ├── rds/
+│   └── security-group/
+│
+├── backend.tf
+├── provider.tf
+├── versions.tf
+├── variables.tf
+├── outputs.tf
+├── locals.tf
+└── main.tf
+```
+
+Don't worry about these files yet—we'll learn them one by one in upcoming modules.
+
+---
+
+# 10. Understanding the Main Terraform Files
+
+Although we haven't started coding yet, it's useful to know the purpose of common files.
+
+| File               | Purpose                                    |
+| ------------------ | ------------------------------------------ |
+| `main.tf`          | Main infrastructure code                   |
+| `variables.tf`     | Input variables                            |
+| `outputs.tf`       | Values displayed after deployment          |
+| `provider.tf`      | Provider configuration                     |
+| `backend.tf`       | Remote state configuration                 |
+| `versions.tf`      | Terraform and provider version constraints |
+| `terraform.tfvars` | Variable values                            |
+| `locals.tf`        | Local variables                            |
+
+---
+
+## Example
+
+Suppose you create an EC2 instance.
+
+You might organize it like this:
+
+```text
+main.tf
+```
+
+Contains:
+
+* EC2 definition
+
+```text
+variables.tf
+```
+
+Contains:
+
+* Instance type
+* AMI ID
+
+```text
+outputs.tf
+```
+
+Contains:
+
+* Public IP
+* Instance ID
+
+This separation makes projects cleaner and easier to maintain.
+
+---
+
+# 11. Environment Variables
+
+Terraform can also use environment variables.
+
+Example:
+
+```bash
+export AWS_ACCESS_KEY_ID=XXXXXXXX
+export AWS_SECRET_ACCESS_KEY=XXXXXXXX
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:AWS_ACCESS_KEY_ID="XXXXXXXX"
+$env:AWS_SECRET_ACCESS_KEY="XXXXXXXX"
+```
+
+This is commonly used in CI/CD pipelines instead of storing credentials in files.
+
+---
+
+## Real-World Scenario
+
+In Jenkins:
+
+```text
+Jenkins Credentials
+        │
+        ▼
+Environment Variables
+        │
+        ▼
+Terraform
+        │
+        ▼
+AWS
+```
+
+The keys are injected securely at runtime, so they are never hardcoded in the Terraform code.
+
+---
+
+# 12. Best Practices
+
+### Keep Terraform Updated
+
+Use a stable version across your team.
+
+---
+
+### Never Hardcode Credentials
+
+❌ Bad
+
+```hcl
+access_key = "AKIA123..."
+secret_key = "abcd..."
+```
+
+✅ Good
+
+Use:
+
+* AWS CLI
+* IAM Roles
+* Environment Variables
+
+---
+
+### Use Git
+
+Store Terraform code in Git for version control and collaboration.
+
+---
+
+### Separate Environments
+
+Avoid using the same configuration for Dev and Production.
+
+Use separate directories or workspaces.
+
+---
+
+### Follow a Consistent Folder Structure
+
+As projects grow, organize code into modules and environment-specific folders.
+
+---
+
+# Industry Workflow
+
+Here's how Terraform is typically used in a company:
+
+```text
+Developer writes Terraform code
+            │
+            ▼
+      Pushes to Git
+            │
+            ▼
+     Pull Request Review
+            │
+            ▼
+      Jenkins Pipeline
+            │
+            ▼
+     terraform init
+            │
+            ▼
+     terraform plan
+            │
+            ▼
+   Team reviews the plan
+            │
+            ▼
+     terraform apply
+            │
+            ▼
+ Infrastructure created in AWS
+```
+
+This workflow ensures infrastructure changes are reviewed, tracked, and deployed consistently.
+
+---
+
+# Module 2 Summary
+
+You now understand:
+
+* Why Terraform requires a cloud provider.
+* How to install Terraform.
+* How to install and configure the AWS CLI.
+* How Terraform authenticates using AWS credentials.
+* The purpose of the Terraform CLI.
+* How to set up VS Code for Terraform development.
+* The common Terraform project structure.
+* The role of environment variables in secure automation.
+* Industry best practices for organizing and deploying Terraform projects.
+
