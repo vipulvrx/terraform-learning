@@ -1,0 +1,1032 @@
+# Module 3: Terraform Basics (HCL)
+
+> **Goal:** By the end of this module, you'll be able to read and write Terraform configuration files confidently. You'll understand **HCL syntax, blocks, arguments, expressions, variables, data types, operators, functions, and formatting**.
+
+---
+
+# Topics Covered
+
+1. What is HCL?
+2. Terraform Configuration Files
+3. File Extensions
+4. Syntax of HCL
+5. Blocks
+6. Arguments
+7. Labels
+8. Comments
+9. Data Types
+10. Variables vs Values
+11. Expressions
+12. Interpolation
+13. Operators
+14. Built-in Functions
+15. Formatting & Validation
+16. Real-World File Example
+17. Industry Best Practices
+
+---
+
+# 1. What is HCL?
+
+**HCL** stands for **HashiCorp Configuration Language**.
+
+It is the language used to write Terraform code.
+
+Instead of writing infrastructure in Python or Java, Terraform uses HCL because it is:
+
+* Easy to read
+* Easy to write
+* Human-friendly
+* Machine-readable
+
+---
+
+## Example
+
+```hcl
+resource "aws_instance" "web" {
+  ami           = "ami-12345678"
+  instance_type = "t2.micro"
+}
+```
+
+Even if you've never seen Terraform before, you can almost guess what this does.
+
+It creates an **AWS EC2 instance**.
+
+That is the purpose of HCL—it looks more like a configuration than programming code.
+
+---
+
+## Real-World Scenario
+
+Imagine a new DevOps engineer joins your team.
+
+If the infrastructure were written in a complex programming language, it might take weeks to understand.
+
+With HCL, they can quickly read:
+
+```hcl
+resource "aws_s3_bucket" "logs" {
+  bucket = "company-logs"
+}
+```
+
+They immediately know:
+
+> "This creates an S3 bucket named `company-logs`."
+
+---
+
+# 2. Terraform Configuration Files
+
+Terraform stores HCL code inside **`.tf` files**.
+
+Common files include:
+
+```text
+main.tf
+variables.tf
+outputs.tf
+provider.tf
+versions.tf
+backend.tf
+locals.tf
+```
+
+Terraform automatically reads **all `.tf` files** in the current directory.
+
+---
+
+## Example
+
+Suppose your folder contains:
+
+```text
+main.tf
+variables.tf
+outputs.tf
+```
+
+Running:
+
+```bash
+terraform plan
+```
+
+Terraform loads all three files together.
+
+You don't need to specify each file.
+
+---
+
+# 3. File Extensions
+
+Terraform recognizes several file types.
+
+| Extension      | Purpose                              |
+| -------------- | ------------------------------------ |
+| `.tf`          | Main Terraform configuration         |
+| `.tfvars`      | Variable values                      |
+| `.auto.tfvars` | Automatically loaded variable values |
+| `.tfstate`     | Stores infrastructure state          |
+| `.tfplan`      | Saved execution plan                 |
+
+---
+
+# 4. Understanding HCL Syntax
+
+Let's look at a complete example.
+
+```hcl
+resource "aws_instance" "web" {
+  ami           = "ami-12345678"
+  instance_type = "t2.micro"
+}
+```
+
+Let's break it down.
+
+```
+resource
+```
+
+Type of block.
+
+```
+"aws_instance"
+```
+
+Resource type.
+
+```
+"web"
+```
+
+Resource name.
+
+```
+ami
+```
+
+Argument.
+
+```
+instance_type
+```
+
+Another argument.
+
+---
+
+## Think of It Like This
+
+Imagine filling a form.
+
+```
+Resource Type : EC2
+
+Name : web
+
+AMI : ami-12345678
+
+Instance Type : t2.micro
+```
+
+Terraform reads this form and creates the resource.
+
+---
+
+# 5. Blocks
+
+Everything in Terraform is written inside **blocks**.
+
+A block starts with a keyword followed by curly braces.
+
+Example:
+
+```hcl
+provider "aws" {
+
+}
+```
+
+Another example:
+
+```hcl
+resource "aws_s3_bucket" "logs" {
+
+}
+```
+
+---
+
+## Common Blocks
+
+| Block     | Purpose                      |
+| --------- | ---------------------------- |
+| provider  | Cloud provider configuration |
+| resource  | Create infrastructure        |
+| variable  | Declare variables            |
+| output    | Display values               |
+| locals    | Local variables              |
+| data      | Read existing resources      |
+| terraform | Terraform settings           |
+| module    | Reuse code                   |
+
+---
+
+## Real-World Example
+
+Imagine constructing a building.
+
+Different departments exist:
+
+* Architecture
+* Electrical
+* Plumbing
+* Interior
+
+Terraform blocks work similarly.
+
+Each block has a different responsibility.
+
+---
+
+# 6. Arguments
+
+Arguments are the **settings inside a block**.
+
+Example:
+
+```hcl
+resource "aws_instance" "web" {
+
+  ami = "ami-123456"
+
+  instance_type = "t2.micro"
+
+}
+```
+
+Arguments are:
+
+```
+ami
+instance_type
+```
+
+Values are:
+
+```
+ami-123456
+t2.micro
+```
+
+---
+
+## Real-World Example
+
+Buying a phone online.
+
+Arguments:
+
+```
+Brand
+Model
+Storage
+Color
+Price
+```
+
+Values:
+
+```
+Samsung
+S24
+256GB
+Black
+$900
+```
+
+Terraform works exactly the same way.
+
+---
+
+# 7. Labels
+
+Many blocks have **labels**.
+
+Example:
+
+```hcl
+resource "aws_instance" "backend" {
+
+}
+```
+
+Labels:
+
+```
+aws_instance
+backend
+```
+
+Meaning:
+
+First label
+
+```
+What are we creating?
+```
+
+Second label
+
+```
+What is our internal name?
+```
+
+---
+
+## Example
+
+```hcl
+resource "aws_instance" "frontend"
+
+resource "aws_instance" "backend"
+
+resource "aws_instance" "database"
+```
+
+All are EC2 instances.
+
+Only the names differ.
+
+---
+
+# 8. Comments
+
+Comments are ignored by Terraform.
+
+Single-line comment
+
+```hcl
+# EC2 Instance
+```
+
+or
+
+```hcl
+// EC2 Instance
+```
+
+Multi-line
+
+```hcl
+/*
+Production Server
+
+Do not delete
+*/
+```
+
+---
+
+## Why Comments?
+
+Suppose your company has:
+
+```
+300 Terraform files
+```
+
+Comments help engineers understand the purpose of the code.
+
+---
+
+# 9. Data Types
+
+Terraform supports several data types.
+
+---
+
+## String
+
+```hcl
+"name"
+```
+
+Example
+
+```hcl
+instance_type = "t2.micro"
+```
+
+---
+
+## Number
+
+```hcl
+100
+```
+
+Example
+
+```hcl
+volume_size = 20
+```
+
+---
+
+## Boolean
+
+```hcl
+true
+
+false
+```
+
+Example
+
+```hcl
+encrypted = true
+```
+
+---
+
+## List
+
+Ordered collection.
+
+```hcl
+["dev","qa","prod"]
+```
+
+Example
+
+```hcl
+availability_zones = [
+"ap-south-1a",
+"ap-south-1b"
+]
+```
+
+---
+
+## Map
+
+Key-value pairs.
+
+```hcl
+{
+Environment = "Production"
+
+Owner = "DevOps"
+}
+```
+
+---
+
+## Object
+
+Combination of different types.
+
+```hcl
+{
+name = "server1"
+
+cpu = 4
+
+memory = 16
+}
+```
+
+---
+
+## Tuple
+
+Ordered values with different types.
+
+```hcl
+[
+"server",
+
+4,
+
+true
+]
+```
+
+---
+
+## Set
+
+Like a list, but duplicates are removed.
+
+```hcl
+toset([
+"dev",
+"qa",
+"qa"
+])
+```
+
+Result:
+
+```
+dev
+qa
+```
+
+---
+
+# 10. Variables vs Values
+
+Hardcoded value
+
+```hcl
+instance_type = "t2.micro"
+```
+
+Variable
+
+```hcl
+instance_type = var.instance_type
+```
+
+Why variables?
+
+Because different environments need different values.
+
+---
+
+## Real-World Scenario
+
+Development
+
+```
+t2.micro
+```
+
+Production
+
+```
+m5.large
+```
+
+Instead of changing code every time, you change only the variable value.
+
+---
+
+# 11. Expressions
+
+Expressions calculate values.
+
+Example
+
+```hcl
+2 + 3
+```
+
+Output
+
+```
+5
+```
+
+Another example
+
+```hcl
+5 > 2
+```
+
+Output
+
+```
+true
+```
+
+Terraform uses expressions to make configurations dynamic.
+
+---
+
+# 12. Interpolation
+
+Interpolation inserts one value into another.
+
+Old syntax:
+
+```hcl
+"${var.environment}"
+```
+
+Modern syntax:
+
+```hcl
+var.environment
+```
+
+Example
+
+```hcl
+bucket = "company-${var.environment}"
+```
+
+If
+
+```
+environment = "dev"
+```
+
+Result
+
+```
+company-dev
+```
+
+---
+
+## Real-World Example
+
+Company naming standard:
+
+```
+company-dev
+
+company-qa
+
+company-prod
+```
+
+Instead of writing three different bucket names, Terraform builds them dynamically.
+
+---
+
+# 13. Operators
+
+Terraform supports common operators.
+
+---
+
+## Arithmetic
+
+```text
++   Addition
+-   Subtraction
+*   Multiplication
+/   Division
+%   Modulus
+```
+
+Example
+
+```hcl
+10 + 5
+```
+
+Output
+
+```
+15
+```
+
+---
+
+## Comparison
+
+```text
+==
+
+!=
+
+>
+
+<
+
+>=
+
+<=
+```
+
+Example
+
+```hcl
+5 > 3
+```
+
+Output
+
+```
+true
+```
+
+---
+
+## Logical
+
+```text
+&&
+
+||
+
+!
+```
+
+Example
+
+```hcl
+true && false
+```
+
+Output
+
+```
+false
+```
+
+---
+
+# 14. Built-in Functions
+
+Functions perform useful operations.
+
+---
+
+## upper()
+
+```hcl
+upper("terraform")
+```
+
+Output
+
+```
+TERRAFORM
+```
+
+---
+
+## lower()
+
+```hcl
+lower("AWS")
+```
+
+Output
+
+```
+aws
+```
+
+---
+
+## length()
+
+```hcl
+length([
+1,
+2,
+3
+])
+```
+
+Output
+
+```
+3
+```
+
+---
+
+## join()
+
+```hcl
+join("-",
+[
+"dev",
+"server"
+])
+```
+
+Output
+
+```
+dev-server
+```
+
+---
+
+## split()
+
+```hcl
+split("-",
+"dev-server")
+```
+
+Output
+
+```
+[
+"dev",
+"server"
+]
+```
+
+---
+
+## format()
+
+```hcl
+format("%s-%d",
+"web",
+1)
+```
+
+Output
+
+```
+web-1
+```
+
+---
+
+## Real-World Example
+
+Creating server names.
+
+Instead of manually writing:
+
+```
+web-1
+
+web-2
+
+web-3
+```
+
+Terraform can generate them using functions.
+
+---
+
+# 15. Formatting and Validation
+
+Terraform provides commands to keep code clean.
+
+---
+
+## Format Code
+
+```bash
+terraform fmt
+```
+
+Automatically fixes indentation and spacing.
+
+---
+
+## Validate Code
+
+```bash
+terraform validate
+```
+
+Checks whether the syntax is correct.
+
+---
+
+## Example
+
+Wrong:
+
+```hcl
+resource "aws_instance" "web"
+```
+
+Validation reports an error before deployment.
+
+This helps catch mistakes early.
+
+---
+
+# 16. Real-World Project Example
+
+Imagine your company needs:
+
+* 1 EC2 Instance
+* 1 S3 Bucket
+* 1 Security Group
+
+A simplified project might look like:
+
+```text
+terraform-project/
+
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── provider.tf
+├── terraform.tfvars
+```
+
+**main.tf**
+
+Contains:
+
+* EC2
+* S3
+* Security Group
+
+**variables.tf**
+
+Contains:
+
+* Instance type
+* Region
+* Bucket name
+
+**terraform.tfvars**
+
+Contains:
+
+```text
+instance_type = "t2.micro"
+bucket_name = "company-dev-logs"
+region = "ap-south-1"
+```
+
+**outputs.tf**
+
+Displays:
+
+* EC2 Public IP
+* Bucket Name
+
+This separation keeps projects organized and easy to maintain.
+
+---
+
+# 17. Industry Best Practices
+
+### Use meaningful resource names
+
+❌ Bad
+
+```hcl
+resource "aws_instance" "a"
+```
+
+✅ Good
+
+```hcl
+resource "aws_instance" "web_server"
+```
+
+---
+
+### Don't hardcode values
+
+Use variables wherever possible.
+
+---
+
+### Add comments for complex logic
+
+Future team members should understand *why* something exists.
+
+---
+
+### Keep related resources together
+
+Group networking, compute, storage, etc., logically.
+
+---
+
+### Always format and validate
+
+Run:
+
+```bash
+terraform fmt
+terraform validate
+```
+
+before committing code.
+
+---
+
+# Module 3 Summary
+
+You now understand:
+
+* What HCL is and why Terraform uses it.
+* The purpose of `.tf` and related Terraform files.
+* The structure of HCL (blocks, labels, and arguments).
+* How comments work.
+* Terraform data types (string, number, boolean, list, map, object, tuple, set).
+* The difference between hardcoded values and variables.
+* Expressions and interpolation.
+* Common operators and built-in functions.
+* How to format and validate Terraform code.
+* How a real-world Terraform project is organized.
+
+---
