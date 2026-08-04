@@ -1,0 +1,925 @@
+# Module 4: Terraform Workflow
+
+> **Goal:** By the end of this module, you'll understand the complete Terraform lifecycle—from initializing a project to creating, updating, inspecting, importing, and destroying infrastructure. This is the module every DevOps engineer uses daily.
+
+---
+
+# Topics Covered
+
+1. What is the Terraform Workflow?
+2. Terraform Lifecycle
+3. `terraform init`
+4. `terraform plan`
+5. `terraform apply`
+6. `terraform destroy`
+7. `terraform fmt`
+8. `terraform validate`
+9. `terraform show`
+10. `terraform output`
+11. `terraform refresh` *(Legacy)*
+12. `terraform state`
+13. `terraform import`
+14. `terraform taint` *(Legacy)*
+15. `terraform untaint` *(Legacy)*
+16. `terraform graph`
+17. `terraform providers`
+18. `terraform console`
+19. Real-World CI/CD Workflow
+20. Common Interview Questions
+21. Module Summary
+
+---
+
+# 1. What is the Terraform Workflow?
+
+Terraform always follows the same lifecycle.
+
+```text
+Write Terraform Code
+        │
+        ▼
+terraform init
+        │
+        ▼
+terraform plan
+        │
+        ▼
+terraform apply
+        │
+        ▼
+Infrastructure Created
+        │
+        ▼
+Modify Code
+        │
+        ▼
+terraform plan
+        │
+        ▼
+terraform apply
+        │
+        ▼
+Infrastructure Updated
+        │
+        ▼
+terraform destroy
+        │
+        ▼
+Infrastructure Deleted
+```
+
+This workflow is followed in almost every company.
+
+---
+
+# Real-World Scenario
+
+Suppose your company asks you to deploy:
+
+* 2 EC2 Instances
+* 1 VPC
+* 1 Load Balancer
+* 1 RDS Database
+
+You don't directly create them.
+
+Instead, you:
+
+1. Write Terraform code.
+2. Initialize the project.
+3. Review the execution plan.
+4. Apply the changes.
+5. Verify the deployment.
+
+---
+
+# 2. Terraform Lifecycle
+
+Every Terraform project follows this sequence:
+
+```text
+Write Code
+      │
+      ▼
+Initialize
+      │
+      ▼
+Validate
+      │
+      ▼
+Format
+      │
+      ▼
+Plan
+      │
+      ▼
+Apply
+      │
+      ▼
+Manage
+      │
+      ▼
+Destroy
+```
+
+Each step has a specific purpose.
+
+---
+
+# 3. `terraform init`
+
+## Purpose
+
+Initializes a Terraform project.
+
+It downloads everything Terraform needs before it can work.
+
+Run:
+
+```bash
+terraform init
+```
+
+---
+
+## What Happens Internally?
+
+Terraform performs several tasks:
+
+* Downloads providers
+* Initializes the backend
+* Creates the `.terraform` directory
+* Downloads required modules
+* Creates a dependency lock file (`.terraform.lock.hcl`)
+
+---
+
+## Example
+
+Project:
+
+```text
+project/
+
+main.tf
+```
+
+Run:
+
+```bash
+terraform init
+```
+
+Terraform creates:
+
+```text
+project/
+
+main.tf
+
+.terraform/
+
+.terraform.lock.hcl
+```
+
+---
+
+## Real-World Example
+
+Imagine buying a new laptop.
+
+Before coding, you install:
+
+* VS Code
+* Git
+* Python
+* Docker
+
+Similarly, before Terraform can create infrastructure, it must download the provider plugins.
+
+---
+
+## When Should You Run `terraform init`?
+
+* First time opening a project
+* After changing providers
+* After changing the backend
+* After adding new modules
+
+---
+
+## Common Mistake
+
+Many beginners run:
+
+```bash
+terraform apply
+```
+
+before
+
+```bash
+terraform init
+```
+
+Terraform returns an error because the required providers haven't been downloaded yet.
+
+---
+
+# 4. `terraform plan`
+
+## Purpose
+
+Shows **what Terraform will do** before making any changes.
+
+Think of it as a preview.
+
+Run:
+
+```bash
+terraform plan
+```
+
+---
+
+## Example
+
+Suppose your code contains:
+
+```hcl
+resource "aws_instance" "web" {
+  instance_type = "t2.micro"
+}
+```
+
+Plan output:
+
+```text
+Plan: 1 to add, 0 to change, 0 to destroy
+```
+
+Nothing has been created yet.
+
+Terraform is only showing the proposed changes.
+
+---
+
+## Why is `plan` Important?
+
+It prevents accidental mistakes.
+
+Example:
+
+You intended to create:
+
+* 1 EC2
+
+But you accidentally configured:
+
+```hcl
+count = 100
+```
+
+Running `terraform plan` reveals:
+
+```text
+Plan: 100 to add
+```
+
+You can stop before creating 100 servers.
+
+---
+
+## Real-World Scenario
+
+In many companies:
+
+* Developers create a Pull Request.
+* CI/CD runs `terraform plan`.
+* Team reviews the output.
+* Only after approval is `terraform apply` allowed.
+
+This review process helps prevent costly mistakes.
+
+---
+
+# 5. `terraform apply`
+
+## Purpose
+
+Creates or updates infrastructure.
+
+Run:
+
+```bash
+terraform apply
+```
+
+Terraform displays the execution plan again and asks:
+
+```text
+Do you want to perform these actions?
+
+Enter a value:
+```
+
+Type:
+
+```text
+yes
+```
+
+Terraform then creates the resources.
+
+---
+
+## Auto Approval
+
+For automation:
+
+```bash
+terraform apply -auto-approve
+```
+
+---
+
+## Real-World Scenario
+
+Jenkins Pipeline:
+
+```text
+Git Push
+      │
+      ▼
+terraform init
+      │
+      ▼
+terraform plan
+      │
+      ▼
+Manager Approval
+      │
+      ▼
+terraform apply
+```
+
+Human approval is typically required before production changes.
+
+---
+
+# 6. `terraform destroy`
+
+## Purpose
+
+Deletes all infrastructure managed by Terraform.
+
+Run:
+
+```bash
+terraform destroy
+```
+
+Terraform asks for confirmation before deleting resources.
+
+---
+
+## Example
+
+Suppose Terraform created:
+
+* EC2
+* S3 Bucket
+* RDS
+
+Running:
+
+```bash
+terraform destroy
+```
+
+removes all of them.
+
+---
+
+## Real-World Scenario
+
+A QA environment is only needed for one week.
+
+After testing:
+
+```bash
+terraform destroy
+```
+
+This avoids paying for unused resources.
+
+---
+
+# 7. `terraform fmt`
+
+## Purpose
+
+Formats Terraform code automatically.
+
+Run:
+
+```bash
+terraform fmt
+```
+
+---
+
+## Example
+
+Before:
+
+```hcl
+resource "aws_instance" "web"{
+ami="ami-123"
+instance_type="t2.micro"
+}
+```
+
+After:
+
+```hcl
+resource "aws_instance" "web" {
+  ami           = "ami-123"
+  instance_type = "t2.micro"
+}
+```
+
+---
+
+## Why Use It?
+
+It ensures every developer follows the same formatting style.
+
+---
+
+# 8. `terraform validate`
+
+## Purpose
+
+Checks the syntax and internal consistency of your Terraform configuration.
+
+Run:
+
+```bash
+terraform validate
+```
+
+---
+
+## Example
+
+Suppose you forget a closing brace:
+
+```hcl
+resource "aws_instance" "web" {
+```
+
+Validation reports an error before deployment.
+
+---
+
+## Difference Between `fmt` and `validate`
+
+| Command              | Purpose                                  |
+| -------------------- | ---------------------------------------- |
+| `terraform fmt`      | Fixes formatting                         |
+| `terraform validate` | Checks syntax and configuration validity |
+
+---
+
+# 9. `terraform show`
+
+## Purpose
+
+Displays detailed information about the current state or a saved plan.
+
+Run:
+
+```bash
+terraform show
+```
+
+---
+
+## Example Output
+
+```text
+aws_instance.web
+
+Instance Type : t2.micro
+
+AMI : ami-12345
+
+Public IP : 54.x.x.x
+```
+
+Useful for inspecting managed infrastructure.
+
+---
+
+# 10. `terraform output`
+
+## Purpose
+
+Displays values defined in `outputs.tf`.
+
+Example:
+
+```hcl
+output "public_ip" {
+  value = aws_instance.web.public_ip
+}
+```
+
+Run:
+
+```bash
+terraform output
+```
+
+Output:
+
+```text
+public_ip = 54.xxx.xxx.xxx
+```
+
+---
+
+## Real-World Scenario
+
+A Jenkins pipeline creates an EC2 instance.
+
+Instead of logging into AWS to find the IP, the pipeline runs:
+
+```bash
+terraform output
+```
+
+and uses the IP in the next deployment step.
+
+---
+
+# 11. `terraform refresh` *(Legacy)*
+
+> **Note:** This command is considered legacy. Modern Terraform refreshes state automatically during `plan` and `apply`.
+
+Historically:
+
+```bash
+terraform refresh
+```
+
+updated the local state to match the real infrastructure.
+
+---
+
+## Example
+
+Someone manually changes an EC2 instance in AWS.
+
+A refresh would update Terraform's state to reflect that change.
+
+Today, this happens automatically during planning.
+
+---
+
+# 12. `terraform state`
+
+## Purpose
+
+Manages the Terraform state file.
+
+Common commands:
+
+```bash
+terraform state list
+terraform state show
+terraform state mv
+terraform state rm
+```
+
+---
+
+## Example
+
+List managed resources:
+
+```bash
+terraform state list
+```
+
+Output:
+
+```text
+aws_instance.web
+
+aws_s3_bucket.logs
+```
+
+---
+
+## Real-World Scenario
+
+Suppose a resource was renamed in code.
+
+Instead of recreating it, you can move the state entry using:
+
+```bash
+terraform state mv
+```
+
+This preserves the existing infrastructure.
+
+---
+
+# 13. `terraform import`
+
+## Purpose
+
+Brings existing infrastructure under Terraform management.
+
+Example:
+
+Someone manually created an EC2 instance in AWS.
+
+Terraform doesn't know about it.
+
+Import it:
+
+```bash
+terraform import aws_instance.web i-123456789
+```
+
+Now Terraform manages that EC2 instance.
+
+---
+
+## Real-World Scenario
+
+Many organizations adopt Terraform after years of manually creating cloud resources.
+
+Instead of rebuilding everything, they import existing resources.
+
+---
+
+# 14. `terraform taint` *(Legacy)*
+
+> **Note:** This command is deprecated in modern Terraform.
+
+Previously used to mark a resource for recreation.
+
+Example:
+
+```bash
+terraform taint aws_instance.web
+```
+
+Next `terraform apply` would destroy and recreate that instance.
+
+Today, the recommended approach is:
+
+```bash
+terraform apply -replace="aws_instance.web"
+```
+
+---
+
+# 15. `terraform untaint` *(Legacy)*
+
+Removed the tainted status.
+
+```bash
+terraform untaint aws_instance.web
+```
+
+Modern workflows generally use `-replace` instead.
+
+---
+
+# 16. `terraform graph`
+
+## Purpose
+
+Displays the dependency graph of your infrastructure.
+
+Run:
+
+```bash
+terraform graph
+```
+
+Example:
+
+```text
+VPC
+ │
+ ▼
+Subnet
+ │
+ ▼
+EC2
+```
+
+This helps visualize how resources depend on one another.
+
+---
+
+# 17. `terraform providers`
+
+## Purpose
+
+Shows which providers the current configuration uses.
+
+Run:
+
+```bash
+terraform providers
+```
+
+Example:
+
+```text
+provider.aws
+
+provider.random
+```
+
+Useful when troubleshooting provider-related issues.
+
+---
+
+# 18. `terraform console`
+
+## Purpose
+
+Opens an interactive console to evaluate Terraform expressions.
+
+Run:
+
+```bash
+terraform console
+```
+
+Example:
+
+```text
+> upper("terraform")
+```
+
+Output:
+
+```text
+TERRAFORM
+```
+
+Another example:
+
+```text
+> length(["dev","qa","prod"])
+```
+
+Output:
+
+```text
+3
+```
+
+This is useful for testing expressions before adding them to your code.
+
+---
+
+# 19. Real-World CI/CD Workflow
+
+A typical enterprise deployment looks like this:
+
+```text
+Developer writes Terraform
+            │
+            ▼
+        Git Push
+            │
+            ▼
+      Pull Request
+            │
+            ▼
+ Jenkins Pipeline Starts
+            │
+            ▼
+    terraform fmt
+            │
+            ▼
+ terraform validate
+            │
+            ▼
+    terraform init
+            │
+            ▼
+    terraform plan
+            │
+            ▼
+ Team Reviews Plan
+            │
+            ▼
+ Manager Approval
+            │
+            ▼
+   terraform apply
+            │
+            ▼
+ Infrastructure Updated
+```
+
+### Why This Workflow?
+
+* Code is consistently formatted.
+* Configuration is validated before deployment.
+* Changes are reviewed before execution.
+* Infrastructure is deployed automatically after approval.
+* Everything is tracked in version control.
+
+---
+
+# 20. Common Interview Questions
+
+### Q1. What is the difference between `terraform plan` and `terraform apply`?
+
+**Answer:**
+
+* `terraform plan` previews the proposed changes.
+* `terraform apply` executes those changes.
+
+---
+
+### Q2. Why do we run `terraform init`?
+
+**Answer:**
+
+To initialize the project by downloading providers, modules, and configuring the backend.
+
+---
+
+### Q3. Can we skip `terraform plan`?
+
+**Answer:**
+
+Technically yes, because `terraform apply` generates a plan internally. However, in production environments, reviewing the plan before applying changes is considered a best practice.
+
+---
+
+### Q4. What happens if you delete a resource manually from AWS?
+
+**Answer:**
+
+Terraform detects the difference during the next `terraform plan`. If the resource still exists in the code, Terraform proposes recreating it.
+
+---
+
+### Q5. What is `terraform destroy` used for?
+
+**Answer:**
+
+To delete all infrastructure managed by the current Terraform configuration.
+
+---
+
+# 21. Module Summary
+
+You now understand:
+
+* The complete Terraform workflow.
+* The purpose of `terraform init`, `plan`, `apply`, and `destroy`.
+* How `fmt` and `validate` improve code quality.
+* How to inspect infrastructure using `show` and `output`.
+* The role of the Terraform state and import process.
+* Legacy commands like `refresh`, `taint`, and `untaint`, and their modern replacements.
+* How `graph`, `providers`, and `console` assist with troubleshooting and development.
+* How Terraform is used in real-world CI/CD pipelines.
+
+---
+
+# Quick Command Reference
+
+| Command               | Purpose                            |
+| --------------------- | ---------------------------------- |
+| `terraform init`      | Initialize the project             |
+| `terraform fmt`       | Format Terraform code              |
+| `terraform validate`  | Validate configuration             |
+| `terraform plan`      | Preview infrastructure changes     |
+| `terraform apply`     | Create or update infrastructure    |
+| `terraform destroy`   | Delete managed infrastructure      |
+| `terraform show`      | Display state or plan details      |
+| `terraform output`    | Show output values                 |
+| `terraform state`     | Manage Terraform state             |
+| `terraform import`    | Import existing resources          |
+| `terraform graph`     | Visualize resource dependencies    |
+| `terraform providers` | List required providers            |
+| `terraform console`   | Evaluate Terraform expressions     |
+| `terraform refresh`   | Legacy state refresh command       |
+| `terraform taint`     | Legacy resource recreation command |
+| `terraform untaint`   | Legacy command to remove taint     |
+
