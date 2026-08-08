@@ -1,0 +1,1068 @@
+# Module 6: Resources
+
+> **Goal:** By the end of this module, you'll understand what Resources are, how they are written, how Terraform identifies and manages them, resource dependencies, lifecycle rules, and how resources work together in real-world projects.
+
+---
+
+# Topics Covered
+
+1. What is a Resource?
+2. Resource Block Syntax
+3. Resource Type
+4. Resource Name
+5. Resource Arguments
+6. Resource Attributes
+7. Resource References
+8. Resource Dependencies
+9. Explicit Dependency (`depends_on`)
+10. Resource Lifecycle
+11. Resource Naming Best Practices
+12. Multiple Resources
+13. Resource Update Behavior
+14. Resource Deletion
+15. Real-World Project Example
+16. Best Practices
+17. Common Interview Questions
+18. Module Summary
+
+---
+
+# 1. What is a Resource?
+
+A **Resource** is the **most important building block in Terraform**.
+
+Everything you create using Terraform is called a **Resource**.
+
+Examples:
+
+* EC2 Instance
+* S3 Bucket
+* VPC
+* Subnet
+* Route Table
+* Internet Gateway
+* Security Group
+* RDS Database
+* IAM User
+* Kubernetes Pod
+
+All of these are resources.
+
+---
+
+## Simple Definition
+
+> **A Resource is any infrastructure object that Terraform creates, manages, updates, or deletes.**
+
+---
+
+## Real-World Example
+
+Suppose your company wants to host a web application.
+
+You'll need:
+
+```text
+1 VPC
+2 Public Subnets
+2 Private Subnets
+1 Internet Gateway
+1 Route Table
+1 Security Group
+2 EC2 Instances
+1 Load Balancer
+1 RDS Database
+```
+
+Each item above is a **Resource**.
+
+Terraform creates them one by one.
+
+---
+
+# 2. Resource Block Syntax
+
+Every resource is written using a **resource block**.
+
+General syntax:
+
+```hcl
+resource "<RESOURCE_TYPE>" "<RESOURCE_NAME>" {
+
+  argument = value
+
+}
+```
+
+---
+
+## Example
+
+```hcl
+resource "aws_instance" "web_server" {
+
+  ami           = "ami-123456"
+
+  instance_type = "t2.micro"
+
+}
+```
+
+---
+
+Let's understand every part.
+
+---
+
+# 3. Resource Type
+
+The first label tells Terraform **what** to create.
+
+Example:
+
+```hcl
+aws_instance
+```
+
+means
+
+> Create an EC2 Instance.
+
+Another example
+
+```hcl
+aws_s3_bucket
+```
+
+means
+
+> Create an S3 Bucket.
+
+Another example
+
+```hcl
+aws_vpc
+```
+
+means
+
+> Create a VPC.
+
+---
+
+## Think Like This
+
+Imagine you're ordering food.
+
+You first tell the waiter:
+
+```text
+Pizza
+```
+
+That's the **type**.
+
+Terraform works the same way.
+
+---
+
+# 4. Resource Name
+
+The second label is your own name.
+
+Example
+
+```hcl
+resource "aws_instance" "backend" {
+```
+
+Here
+
+```text
+backend
+```
+
+is only used inside Terraform.
+
+AWS never sees this name.
+
+---
+
+Another example
+
+```hcl
+resource "aws_instance" "frontend"
+
+resource "aws_instance" "database"
+```
+
+Both are EC2 instances.
+
+Terraform simply identifies them using different names.
+
+---
+
+## Important
+
+This name **must be unique** within the project.
+
+❌ Wrong
+
+```hcl
+resource "aws_instance" "server" {
+
+}
+
+resource "aws_instance" "server" {
+
+}
+```
+
+Terraform cannot distinguish them.
+
+---
+
+✅ Correct
+
+```hcl
+resource "aws_instance" "frontend"
+
+resource "aws_instance" "backend"
+
+resource "aws_instance" "database"
+```
+
+---
+
+# 5. Resource Arguments
+
+Arguments define **how** the resource should be created.
+
+Example
+
+```hcl
+resource "aws_instance" "web" {
+
+  ami = "ami-123"
+
+  instance_type = "t2.micro"
+
+}
+```
+
+Arguments are:
+
+```text
+ami
+
+instance_type
+```
+
+---
+
+## Think Like Buying a Laptop
+
+You say
+
+"I want a laptop."
+
+But which one?
+
+Arguments define the details.
+
+```text
+Brand = Dell
+
+RAM = 16GB
+
+CPU = i7
+
+Storage = 512GB
+```
+
+Terraform works exactly the same way.
+
+---
+
+## Example
+
+```hcl
+resource "aws_s3_bucket" "logs" {
+
+  bucket = "company-logs"
+
+}
+```
+
+Argument
+
+```text
+bucket
+```
+
+Value
+
+```text
+company-logs
+```
+
+---
+
+# 6. Resource Attributes
+
+Arguments are **input values**.
+
+Attributes are **output values** generated after the resource is created.
+
+---
+
+Example
+
+You create an EC2 instance.
+
+AWS automatically generates:
+
+* Instance ID
+* Public IP
+* Private IP
+* DNS Name
+
+These are attributes.
+
+---
+
+## Example
+
+```text
+Instance ID
+
+i-083749234
+```
+
+Public IP
+
+```text
+54.86.12.91
+```
+
+Private IP
+
+```text
+172.31.2.45
+```
+
+Terraform can use these values later.
+
+---
+
+# 7. Resource References
+
+Resources can use information from other resources.
+
+This is called **referencing**.
+
+---
+
+## Example
+
+Suppose you create:
+
+```text
+Security Group
+```
+
+Later,
+
+EC2 needs that Security Group.
+
+Instead of manually copying the ID,
+
+Terraform references it.
+
+Example:
+
+```hcl
+resource "aws_security_group" "web" {
+
+}
+```
+
+Later
+
+```hcl
+resource "aws_instance" "server" {
+
+  vpc_security_group_ids = [
+
+    aws_security_group.web.id
+
+  ]
+
+}
+```
+
+---
+
+### Explanation
+
+```text
+aws_security_group
+```
+
+Resource Type
+
+```text
+web
+```
+
+Resource Name
+
+```text
+id
+```
+
+Attribute
+
+---
+
+Terraform understands
+
+> "Take the ID of the Security Group named `web`."
+
+---
+
+## Real-World Scenario
+
+Company creates
+
+Security Group
+
+↓
+
+EC2
+
+↓
+
+Load Balancer
+
+↓
+
+Auto Scaling
+
+Each resource references the previous one.
+
+Nobody manually copies IDs.
+
+---
+
+# 8. Resource Dependencies
+
+Resources often depend on one another.
+
+Example
+
+Can EC2 exist without a VPC?
+
+Usually **No**.
+
+Can a subnet exist before a VPC?
+
+No.
+
+Terraform automatically understands many dependencies.
+
+---
+
+Example
+
+```hcl
+resource "aws_vpc" "main" {
+
+}
+```
+
+```hcl
+resource "aws_subnet" "public" {
+
+  vpc_id = aws_vpc.main.id
+
+}
+```
+
+Terraform knows:
+
+```text
+VPC
+
+↓
+
+Subnet
+```
+
+It creates the VPC first.
+
+---
+
+# 9. Explicit Dependency (`depends_on`)
+
+Sometimes Terraform **cannot detect** the dependency.
+
+Then we use
+
+```hcl
+depends_on
+```
+
+---
+
+Example
+
+```hcl
+resource "aws_instance" "web" {
+
+  depends_on = [
+
+    aws_security_group.web
+
+  ]
+
+}
+```
+
+Terraform now guarantees
+
+```text
+Security Group
+
+↓
+
+EC2
+```
+
+---
+
+## When Do We Use `depends_on`?
+
+Use it **only when Terraform cannot infer the dependency automatically**.
+
+---
+
+## Real-World Example
+
+Suppose
+
+Server Startup Script
+
+depends on
+
+S3 Bucket.
+
+No attribute is referenced.
+
+Terraform doesn't know the dependency.
+
+Use
+
+```hcl
+depends_on
+```
+
+---
+
+# 10. Resource Lifecycle
+
+Terraform resources follow a lifecycle.
+
+```text
+Write Resource
+
+↓
+
+Plan
+
+↓
+
+Create
+
+↓
+
+Read
+
+↓
+
+Update
+
+↓
+
+Delete
+```
+
+---
+
+### Create
+
+Resource is created.
+
+---
+
+### Read
+
+Terraform checks the actual infrastructure.
+
+---
+
+### Update
+
+Suppose
+
+```hcl
+instance_type = "t2.micro"
+```
+
+Later
+
+```hcl
+instance_type = "t3.micro"
+```
+
+Terraform updates the EC2 instance.
+
+---
+
+### Delete
+
+Remove the resource from the code.
+
+Run
+
+```bash
+terraform apply
+```
+
+Terraform deletes it.
+
+---
+
+# 11. Resource Naming Best Practices
+
+Bad
+
+```hcl
+resource "aws_instance" "abc"
+```
+
+Nobody knows what "abc" means.
+
+---
+
+Good
+
+```hcl
+resource "aws_instance" "web_server"
+```
+
+Even a new engineer understands it.
+
+---
+
+Better
+
+```hcl
+resource "aws_instance" "production_web_server"
+```
+
+Meaning is immediately clear.
+
+---
+
+## Industry Naming
+
+Examples
+
+```text
+frontend
+
+backend
+
+database
+
+jenkins
+
+bastion
+
+monitoring
+
+prometheus
+
+grafana
+```
+
+---
+
+# 12. Multiple Resources
+
+Terraform can create many resources.
+
+Example
+
+```hcl
+resource "aws_instance" "frontend" {
+
+}
+
+resource "aws_instance" "backend" {
+
+}
+
+resource "aws_instance" "database" {
+
+}
+```
+
+Three EC2 instances.
+
+One Terraform project.
+
+---
+
+## Real-World Example
+
+E-commerce Application
+
+```text
+Internet
+
+↓
+
+Load Balancer
+
+↓
+
+Frontend Servers
+
+↓
+
+Backend Servers
+
+↓
+
+Database
+```
+
+Every component is a separate Terraform resource.
+
+---
+
+# 13. Resource Update Behavior
+
+Suppose your code is:
+
+```hcl
+instance_type = "t2.micro"
+```
+
+You change it to:
+
+```hcl
+instance_type = "t3.micro"
+```
+
+Run:
+
+```bash
+terraform plan
+```
+
+Output:
+
+```text
+Plan: 0 to add, 1 to change, 0 to destroy
+```
+
+Terraform updates only the EC2 instance.
+
+Everything else remains untouched.
+
+---
+
+## Another Example
+
+Old
+
+```text
+1 EC2
+```
+
+New
+
+```text
+2 EC2
+```
+
+Terraform output
+
+```text
+Plan:
+
+1 to add
+
+0 to change
+
+0 to destroy
+```
+
+Only one additional server is created.
+
+---
+
+# 14. Resource Deletion
+
+Suppose you remove this resource:
+
+```hcl
+resource "aws_s3_bucket" "logs" {
+
+}
+```
+
+Run:
+
+```bash
+terraform apply
+```
+
+Terraform output
+
+```text
+Plan:
+
+0 to add
+
+0 to change
+
+1 to destroy
+```
+
+Terraform deletes the bucket.
+
+---
+
+## Important
+
+Terraform compares:
+
+```text
+Terraform Code
+
+vs
+
+Terraform State
+```
+
+If a resource exists in the state but not in the code, Terraform plans to destroy it.
+
+---
+
+# 15. Real-World Project Example
+
+Suppose you're deploying a banking application.
+
+Required infrastructure:
+
+```text
+VPC
+│
+├── Public Subnets
+│
+├── Private Subnets
+│
+├── Internet Gateway
+│
+├── Route Tables
+│
+├── Security Groups
+│
+├── EC2 Instances
+│
+├── Application Load Balancer
+│
+├── RDS Database
+│
+└── S3 Bucket
+```
+
+Every box above is a **Resource**.
+
+Terraform creates them in the correct order based on dependencies.
+
+---
+
+# 16. Best Practices
+
+### Use Meaningful Names
+
+Good
+
+```text
+backend_server
+```
+
+Bad
+
+```text
+abc123
+```
+
+---
+
+### Don't Hardcode IDs
+
+❌ Wrong
+
+```hcl
+vpc_id = "vpc-123456"
+```
+
+✅ Good
+
+```hcl
+vpc_id = aws_vpc.main.id
+```
+
+---
+
+### Keep Resources Small
+
+Instead of one giant file with 300 resources,
+
+Split them:
+
+```text
+network.tf
+
+compute.tf
+
+database.tf
+
+security.tf
+```
+
+---
+
+### Let Terraform Handle Dependencies
+
+Only use `depends_on` when absolutely necessary.
+
+---
+
+### Use Variables
+
+Instead of
+
+```hcl
+instance_type = "t2.micro"
+```
+
+Use
+
+```hcl
+instance_type = var.instance_type
+```
+
+This makes configurations reusable across environments.
+
+---
+
+# 17. Common Interview Questions
+
+### Q1. What is a Resource in Terraform?
+
+**Answer:**
+
+A Resource is any infrastructure object that Terraform creates, updates, manages, or deletes.
+
+---
+
+### Q2. What is the difference between a Resource Type and a Resource Name?
+
+Example:
+
+```hcl
+resource "aws_instance" "web" {
+
+}
+```
+
+**Answer:**
+
+* `aws_instance` → Resource Type (what to create)
+* `web` → Resource Name (Terraform's internal identifier)
+
+---
+
+### Q3. What is the difference between Arguments and Attributes?
+
+**Answer:**
+
+* **Arguments** are input values you provide (e.g., `instance_type = "t2.micro"`).
+* **Attributes** are output values generated by the provider (e.g., `public_ip`, `instance_id`).
+
+---
+
+### Q4. How does Terraform know the order in which to create resources?
+
+**Answer:**
+
+Terraform builds a dependency graph. It detects dependencies automatically through references and creates resources in the required order.
+
+---
+
+### Q5. What is `depends_on`?
+
+**Answer:**
+
+`depends_on` is used to define an explicit dependency when Terraform cannot infer it automatically.
+
+---
+
+### Q6. What happens if you delete a resource block from your Terraform code?
+
+**Answer:**
+
+On the next `terraform apply`, Terraform plans to destroy that resource because it exists in the state but no longer exists in the configuration.
+
+---
+
+# 18. Module Summary
+
+By completing this module, you've learned:
+
+* What a Resource is.
+* The structure of a Resource block.
+* The difference between Resource Type and Resource Name.
+* What Arguments and Attributes are.
+* How resources reference one another.
+* How Terraform automatically detects dependencies.
+* When and why to use `depends_on`.
+* The lifecycle of a resource (Create → Read → Update → Delete).
+* Best practices for naming and organizing resources.
+* How Terraform updates and deletes resources safely.
+
+---
+
+# Quick Revision Table
+
+| Concept            | One-Line Explanation                                            |
+| ------------------ | --------------------------------------------------------------- |
+| Resource           | Any infrastructure object managed by Terraform.                 |
+| Resource Type      | Defines what kind of resource to create (e.g., `aws_instance`). |
+| Resource Name      | Terraform's internal name for the resource.                     |
+| Arguments          | Input values you provide to configure a resource.               |
+| Attributes         | Output values generated after the resource is created.          |
+| Resource Reference | Uses one resource's attribute in another resource.              |
+| Dependency         | Determines the order in which resources are created.            |
+| `depends_on`       | Creates an explicit dependency when Terraform can't infer one.  |
+| Resource Lifecycle | Create → Read → Update → Delete (CRUD).                         |
+
+---
+
