@@ -1,0 +1,1179 @@
+# Module 7: Variables
+
+> **Goal:** By the end of this module, you'll understand how to make Terraform configurations dynamic and reusable using variables. You'll learn Input Variables, Output Variables, Local Variables, Variable Types, Default Values, Validation, `terraform.tfvars`, Environment Variables, and Sensitive Variables.
+
+---
+
+# Topics Covered
+
+1. Why Variables?
+2. What is an Input Variable?
+3. Variable Block
+4. Using Variables
+5. Variable Types
+6. Default Values
+7. Variable Validation
+8. Variable Definition Priority
+9. `terraform.tfvars`
+10. Auto tfvars
+11. Command Line Variables
+12. Environment Variables
+13. Sensitive Variables
+14. Local Variables
+15. Output Variables
+16. Real-World Project Structure
+17. Best Practices
+18. Common Interview Questions
+19. Module Summary
+
+---
+
+# 1. Why Variables?
+
+Imagine you're writing Terraform code for an EC2 instance.
+
+```hcl
+resource "aws_instance" "web" {
+  instance_type = "t2.micro"
+}
+```
+
+Everything works.
+
+But now your manager says:
+
+* Dev → `t2.micro`
+* QA → `t3.small`
+* Production → `m5.large`
+
+Should you edit the code every time?
+
+**No.**
+
+Instead, use variables.
+
+---
+
+## Without Variables
+
+Dev
+
+```hcl
+instance_type = "t2.micro"
+```
+
+Production
+
+```hcl
+instance_type = "m5.large"
+```
+
+You keep changing the code.
+
+This is not a good practice.
+
+---
+
+## With Variables
+
+```hcl
+instance_type = var.instance_type
+```
+
+Now only the variable value changes.
+
+The code stays exactly the same.
+
+---
+
+## Real-World Scenario
+
+A company has:
+
+```text
+Development
+
+QA
+
+UAT
+
+Production
+```
+
+All environments use the same Terraform code.
+
+Only the variable values change.
+
+---
+
+# 2. What is an Input Variable?
+
+An **Input Variable** is a value provided to Terraform **before infrastructure is created**.
+
+Think of it as filling out a form.
+
+---
+
+## Real-Life Analogy
+
+Suppose you order a custom laptop.
+
+The website asks:
+
+```text
+RAM?
+
+Storage?
+
+Color?
+
+Processor?
+```
+
+These are **inputs**.
+
+The laptop is built based on your answers.
+
+Terraform works the same way.
+
+---
+
+## Example
+
+Instead of writing
+
+```hcl
+instance_type = "t2.micro"
+```
+
+Write
+
+```hcl
+instance_type = var.instance_type
+```
+
+Now Terraform asks for the value.
+
+---
+
+# 3. Variable Block
+
+Variables are declared using the `variable` block.
+
+Example:
+
+```hcl
+variable "instance_type" {
+
+}
+```
+
+This only declares the variable.
+
+It doesn't assign a value yet.
+
+---
+
+## Adding a Description
+
+```hcl
+variable "instance_type" {
+
+  description = "EC2 Instance Type"
+
+}
+```
+
+Descriptions help other engineers understand the variable.
+
+---
+
+## Complete Variable Example
+
+```hcl
+variable "instance_type" {
+
+  description = "EC2 Instance Type"
+
+  type = string
+
+  default = "t2.micro"
+
+}
+```
+
+---
+
+### Explanation
+
+```text
+variable
+```
+
+Declares a variable.
+
+```text
+instance_type
+```
+
+Variable name.
+
+```text
+description
+```
+
+Explains the variable.
+
+```text
+type
+```
+
+Expected data type.
+
+```text
+default
+```
+
+Default value if none is provided.
+
+---
+
+# 4. Using Variables
+
+After declaring the variable:
+
+```hcl
+variable "instance_type" {
+
+  default = "t2.micro"
+
+}
+```
+
+Use it like this:
+
+```hcl
+resource "aws_instance" "web" {
+
+  instance_type = var.instance_type
+
+}
+```
+
+---
+
+## Explanation
+
+```text
+var
+```
+
+means
+
+> "Use the value of this variable."
+
+---
+
+## Real-World Example
+
+Imagine an employee ID card.
+
+Instead of writing your name everywhere,
+
+you use your employee ID.
+
+Terraform variables work similarly.
+
+---
+
+# 5. Variable Types
+
+Terraform supports different variable types.
+
+---
+
+## String
+
+Text values.
+
+Example:
+
+```hcl
+variable "environment" {
+
+  type = string
+
+}
+```
+
+Value
+
+```text
+Production
+```
+
+---
+
+## Number
+
+Numeric values.
+
+```hcl
+variable "disk_size" {
+
+  type = number
+
+}
+```
+
+Example
+
+```text
+100
+```
+
+---
+
+## Boolean
+
+True or False.
+
+```hcl
+variable "encrypted" {
+
+  type = bool
+
+}
+```
+
+Example
+
+```text
+true
+```
+
+---
+
+## List
+
+Collection of values.
+
+```hcl
+variable "availability_zones" {
+
+  type = list(string)
+
+}
+```
+
+Value
+
+```text
+[
+"ap-south-1a",
+"ap-south-1b"
+]
+```
+
+---
+
+## Map
+
+Key-value pairs.
+
+```hcl
+variable "tags" {
+
+  type = map(string)
+
+}
+```
+
+Value
+
+```text
+{
+Environment = "Dev"
+
+Owner = "DevOps"
+}
+```
+
+---
+
+## Object
+
+Different fields grouped together.
+
+```hcl
+variable "server" {
+
+  type = object({
+
+    name = string
+
+    cpu = number
+
+  })
+
+}
+```
+
+---
+
+## Real-World Example
+
+Instead of passing:
+
+```text
+Server Name
+
+CPU
+
+Memory
+
+Disk
+```
+
+separately,
+
+pass one object.
+
+---
+
+# 6. Default Values
+
+Default values make variables optional.
+
+Example
+
+```hcl
+variable "instance_type" {
+
+  default = "t2.micro"
+
+}
+```
+
+Now Terraform uses:
+
+```text
+t2.micro
+```
+
+unless another value is supplied.
+
+---
+
+## Example
+
+Developer forgets to provide the value.
+
+Terraform automatically uses:
+
+```text
+t2.micro
+```
+
+---
+
+# 7. Variable Validation
+
+Sometimes you want to allow only specific values.
+
+Example:
+
+```hcl
+variable "environment" {
+
+  type = string
+
+  validation {
+
+    condition = contains(
+      ["dev", "qa", "prod"],
+      var.environment
+    )
+
+    error_message = "Environment must be dev, qa or prod."
+
+  }
+
+}
+```
+
+---
+
+## Example
+
+Allowed:
+
+```text
+dev
+qa
+prod
+```
+
+Not Allowed:
+
+```text
+production
+```
+
+Terraform stops with an error.
+
+---
+
+## Why?
+
+This prevents accidental mistakes.
+
+---
+
+# 8. Variable Definition Priority
+
+Terraform checks variable values in a specific order.
+
+Highest priority:
+
+```text
+1. Command Line (-var)
+
+↓
+
+2. terraform.tfvars
+
+↓
+
+3. auto.tfvars
+
+↓
+
+4. Environment Variables
+
+↓
+
+5. Default Value
+```
+
+The first value Terraform finds is used.
+
+---
+
+# 9. terraform.tfvars
+
+This file stores variable values.
+
+Example
+
+**variables.tf**
+
+```hcl
+variable "instance_type" {
+
+}
+```
+
+---
+
+**terraform.tfvars**
+
+```hcl
+instance_type = "t3.micro"
+```
+
+---
+
+Terraform automatically loads this file.
+
+---
+
+## Why Use It?
+
+Code remains reusable.
+
+Only values change.
+
+---
+
+## Real-World Example
+
+Development
+
+```text
+terraform.tfvars
+
+instance_type = "t2.micro"
+```
+
+Production
+
+```text
+terraform.tfvars
+
+instance_type = "m5.large"
+```
+
+Same Terraform code.
+
+Different infrastructure.
+
+---
+
+# 10. Auto tfvars
+
+Terraform also loads:
+
+```text
+*.auto.tfvars
+```
+
+automatically.
+
+Example
+
+```text
+dev.auto.tfvars
+
+qa.auto.tfvars
+
+prod.auto.tfvars
+```
+
+---
+
+## Example
+
+```text
+dev.auto.tfvars
+
+instance_type = "t2.micro"
+```
+
+---
+
+```text
+prod.auto.tfvars
+
+instance_type = "m5.large"
+```
+
+---
+
+# 11. Command Line Variables
+
+You can pass values directly.
+
+Example
+
+```bash
+terraform apply \
+-var="instance_type=t3.micro"
+```
+
+This overrides the default value.
+
+---
+
+## Real-World Example
+
+A Jenkins pipeline:
+
+```bash
+terraform apply \
+-var="environment=qa"
+```
+
+No need to edit files.
+
+---
+
+# 12. Environment Variables
+
+Terraform can read variables from environment variables.
+
+Format:
+
+```text
+TF_VAR_<variable_name>
+```
+
+Example:
+
+Linux/macOS
+
+```bash
+export TF_VAR_instance_type=t3.micro
+```
+
+Windows PowerShell
+
+```powershell
+$env:TF_VAR_instance_type="t3.micro"
+```
+
+Terraform automatically uses the value.
+
+---
+
+## Why?
+
+Very useful in CI/CD pipelines.
+
+---
+
+# Real-World Scenario
+
+Jenkins
+
+```text
+Jenkins Credentials
+
+↓
+
+Environment Variable
+
+↓
+
+Terraform Variable
+
+↓
+
+AWS Resource
+```
+
+No hardcoded values.
+
+---
+
+# 13. Sensitive Variables
+
+Passwords should never appear on the screen.
+
+Example:
+
+```hcl
+variable "db_password" {
+
+  type = string
+
+  sensitive = true
+
+}
+```
+
+Terraform hides the value.
+
+---
+
+## Example
+
+Instead of showing
+
+```text
+MySecretPassword
+```
+
+Terraform displays
+
+```text
+(sensitive value)
+```
+
+---
+
+## Real-World Example
+
+Sensitive data includes:
+
+* Database Passwords
+* API Tokens
+* AWS Secret Keys
+* SSH Private Keys
+
+Never hardcode these values.
+
+---
+
+# 14. Local Variables
+
+Local variables help avoid repeating the same value.
+
+Example:
+
+```hcl
+locals {
+
+  company = "NSE"
+
+}
+```
+
+Use it:
+
+```hcl
+tags = {
+
+  Company = local.company
+
+}
+```
+
+---
+
+## Why Use Locals?
+
+Without locals:
+
+```hcl
+Company = "NSE"
+
+Application = "NSE"
+
+Owner = "NSE"
+```
+
+Repeated multiple times.
+
+With locals:
+
+```hcl
+locals {
+
+  company = "NSE"
+
+}
+```
+
+Use
+
+```text
+local.company
+```
+
+everywhere.
+
+---
+
+## Real-World Scenario
+
+Suppose your company changes its name.
+
+Without locals:
+
+Edit 100 places.
+
+With locals:
+
+Edit only one value.
+
+---
+
+# 15. Output Variables
+
+Outputs display information after deployment.
+
+Example:
+
+```hcl
+output "instance_id" {
+
+  value = aws_instance.web.id
+
+}
+```
+
+Run:
+
+```bash
+terraform output
+```
+
+Output:
+
+```text
+instance_id = i-0123456789
+```
+
+---
+
+## Another Example
+
+```hcl
+output "public_ip" {
+
+  value = aws_instance.web.public_ip
+
+}
+```
+
+Output:
+
+```text
+54.72.xx.xx
+```
+
+---
+
+## Real-World Scenario
+
+Jenkins creates an EC2 instance.
+
+Next deployment stage needs the server IP.
+
+Instead of opening AWS Console,
+
+run
+
+```bash
+terraform output public_ip
+```
+
+The pipeline uses the value automatically.
+
+---
+
+# 16. Real-World Project Structure
+
+```text
+terraform-project/
+
+├── provider.tf
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── locals.tf
+├── terraform.tfvars
+└── versions.tf
+```
+
+---
+
+### variables.tf
+
+Declares variables.
+
+---
+
+### terraform.tfvars
+
+Stores values.
+
+---
+
+### main.tf
+
+Uses variables.
+
+---
+
+### outputs.tf
+
+Displays useful information.
+
+---
+
+### locals.tf
+
+Stores reusable values.
+
+---
+
+# Example Flow
+
+```text
+variables.tf
+
+↓
+
+terraform.tfvars
+
+↓
+
+main.tf
+
+↓
+
+Infrastructure
+
+↓
+
+outputs.tf
+```
+
+---
+
+# 17. Best Practices
+
+### Always Define Types
+
+Good
+
+```hcl
+type = string
+```
+
+Avoid leaving types unspecified.
+
+---
+
+### Use Descriptions
+
+Every variable should explain its purpose.
+
+---
+
+### Don't Hardcode Values
+
+❌ Bad
+
+```hcl
+instance_type = "m5.large"
+```
+
+✅ Good
+
+```hcl
+instance_type = var.instance_type
+```
+
+---
+
+### Use Validation
+
+Prevent invalid inputs.
+
+---
+
+### Use Sensitive Variables
+
+Never expose passwords.
+
+---
+
+### Use Locals
+
+Avoid duplicate values.
+
+---
+
+### Store Environment-Specific Values in tfvars
+
+Keep Dev, QA, UAT, and Production values separate.
+
+---
+
+# 18. Common Interview Questions
+
+### Q1. What is an Input Variable?
+
+**Answer:**
+
+An Input Variable allows users to provide values to Terraform before creating infrastructure.
+
+---
+
+### Q2. What is the difference between Variables and Locals?
+
+**Answer:**
+
+* Variables receive values from outside the configuration.
+* Locals are defined and used only within the Terraform configuration.
+
+---
+
+### Q3. What is the difference between Variables and Outputs?
+
+**Answer:**
+
+* Variables are inputs.
+* Outputs are values returned after infrastructure is created.
+
+---
+
+### Q4. What is `terraform.tfvars`?
+
+**Answer:**
+
+A file used to store variable values separately from the Terraform code.
+
+---
+
+### Q5. Why use Validation?
+
+**Answer:**
+
+To prevent invalid input values and reduce deployment errors.
+
+---
+
+### Q6. What is a Sensitive Variable?
+
+**Answer:**
+
+A variable marked with `sensitive = true` so Terraform hides its value in CLI output.
+
+---
+
+### Q7. What is the difference between `var` and `local`?
+
+**Answer:**
+
+* `var.instance_type` → Value comes from user input or variable files.
+* `local.company` → Value is defined within the configuration and reused internally.
+
+---
+
+# 19. Module Summary
+
+You now understand:
+
+* Why variables are essential for reusable Terraform code.
+* How to declare and use Input Variables.
+* The supported variable types.
+* Default values and validation.
+* Variable precedence.
+* How `terraform.tfvars` and `.auto.tfvars` work.
+* Passing variables through the CLI and environment variables.
+* Protecting secrets with Sensitive Variables.
+* Reducing duplication using Local Variables.
+* Returning useful information with Output Variables.
+
+---
+
+# Quick Revision Table
+
+| Concept               | One-Line Explanation                   |
+| --------------------- | -------------------------------------- |
+| Input Variable        | User-provided value before deployment. |
+| Variable Block        | Declares a variable.                   |
+| Default Value         | Used if no other value is provided.    |
+| Validation            | Restricts allowed input values.        |
+| `terraform.tfvars`    | Stores variable values.                |
+| `.auto.tfvars`        | Automatically loaded variable values.  |
+| Command Line Variable | Passed using `-var`.                   |
+| Environment Variable  | Passed using `TF_VAR_<name>`.          |
+| Sensitive Variable    | Hidden in Terraform output.            |
+| Local Variable        | Internal reusable value.               |
+| Output Variable       | Displays values after deployment.      |
+
+---
+
+## Instructor's Tip
+
+Many beginners confuse the three kinds of variables. Remember this simple rule:
+
+| Type                           | Direction           | Purpose                                     |
+| ------------------------------ | ------------------- | ------------------------------------------- |
+| **Input Variable (`var`)**     | Outside → Terraform | User provides configuration values.         |
+| **Local Variable (`local`)**   | Inside Terraform    | Reuse calculated or repeated values.        |
+| **Output Variable (`output`)** | Terraform → Outside | Expose useful information after deployment. |
+
+A simple way to remember them is:
+
+* **Input Variable** → "Give Terraform a value."
+* **Local Variable** → "Reuse a value inside Terraform."
+* **Output Variable** → "Get a value from Terraform."
+
+---
+
