@@ -1,0 +1,877 @@
+# Module 8: Data Sources
+
+> **Goal:** By the end of this module, you'll understand what Data Sources are, how to read existing infrastructure, when to use Data Sources instead of Resources, and how companies use them in real-world Terraform projects.
+
+---
+
+# Topics Covered
+
+1. What are Data Sources?
+2. Why Do We Need Data Sources?
+3. Resource vs Data Source
+4. Data Block Syntax
+5. Reading Existing Resources
+6. Data Source Attributes
+7. Referencing Data Sources
+8. Filtering Data Sources
+9. Common AWS Data Sources
+10. Combining Data Sources and Resources
+11. Real-World Industry Scenarios
+12. Best Practices
+13. Common Interview Questions
+14. Module Summary
+
+---
+
+# 1. What are Data Sources?
+
+A **Data Source** is used to **read information about an existing resource**.
+
+Unlike a Resource, it **does not create anything**.
+
+Think of it like this:
+
+> **Resource = Create New**
+>
+> **Data Source = Read Existing**
+
+---
+
+## Simple Definition
+
+> A Data Source allows Terraform to fetch information about infrastructure that already exists.
+
+---
+
+## Real-World Example
+
+Your company already has:
+
+* One VPC
+* Three Subnets
+* Five Security Groups
+
+You don't want Terraform to create them again.
+
+Instead, Terraform reads them using Data Sources.
+
+---
+
+# 2. Why Do We Need Data Sources?
+
+Imagine you join a company.
+
+The network team already created:
+
+* VPC
+* Subnets
+* Route Tables
+* Internet Gateway
+
+Your responsibility is only to deploy an EC2 instance.
+
+Should you create another VPC?
+
+**No.**
+
+Instead, use the existing VPC.
+
+That's exactly what Data Sources are for.
+
+---
+
+## Real-World Scenario
+
+Infrastructure Team
+
+↓
+
+Creates
+
+```text
+VPC
+
+Subnets
+
+Security Groups
+```
+
+Application Team
+
+↓
+
+Uses Terraform Data Sources
+
+↓
+
+Deploys EC2 Instances
+
+Everyone shares the same infrastructure.
+
+---
+
+# 3. Resource vs Data Source
+
+This is one of the most important interview questions.
+
+| Resource                  | Data Source                   |
+| ------------------------- | ----------------------------- |
+| Creates Infrastructure    | Reads Existing Infrastructure |
+| Managed by Terraform      | Not Created by Terraform      |
+| Can Modify Infrastructure | Read Only                     |
+| Uses `resource` Block     | Uses `data` Block             |
+
+---
+
+## Example
+
+### Resource
+
+```hcl
+resource "aws_vpc" "main" {
+
+}
+```
+
+Terraform creates a new VPC.
+
+---
+
+### Data Source
+
+```hcl
+data "aws_vpc" "main" {
+
+}
+```
+
+Terraform looks for an existing VPC.
+
+---
+
+## Easy Way to Remember
+
+Imagine a library.
+
+**Resource**
+
+You write a new book.
+
+**Data Source**
+
+You borrow an existing book.
+
+---
+
+# 4. Data Block Syntax
+
+General syntax:
+
+```hcl
+data "<DATA_TYPE>" "<NAME>" {
+
+}
+```
+
+---
+
+## Example
+
+```hcl
+data "aws_vpc" "main" {
+
+}
+```
+
+---
+
+### Explanation
+
+```text
+data
+```
+
+Read existing infrastructure.
+
+```text
+aws_vpc
+```
+
+Resource type to search.
+
+```text
+main
+```
+
+Terraform's internal name.
+
+---
+
+# 5. Reading Existing Resources
+
+Suppose AWS already has a VPC.
+
+Terraform can read it.
+
+Example:
+
+```hcl
+data "aws_vpc" "main" {
+
+  default = true
+
+}
+```
+
+Terraform searches for the **default VPC**.
+
+Nothing is created.
+
+---
+
+## Another Example
+
+Reading an existing Security Group:
+
+```hcl
+data "aws_security_group" "web" {
+
+  name = "web-sg"
+
+}
+```
+
+Terraform searches AWS for:
+
+```text
+web-sg
+```
+
+---
+
+# 6. Data Source Attributes
+
+Just like Resources, Data Sources also return attributes.
+
+Example
+
+Existing VPC
+
+Terraform reads:
+
+```text
+VPC ID
+
+CIDR Block
+
+Owner ID
+
+Tags
+```
+
+---
+
+## Example
+
+```hcl
+data "aws_vpc" "main" {
+
+  default = true
+
+}
+```
+
+Later
+
+```hcl
+data.aws_vpc.main.id
+```
+
+returns
+
+```text
+vpc-0abc12345
+```
+
+---
+
+## Common Attributes
+
+VPC
+
+```text
+id
+
+cidr_block
+
+arn
+
+owner_id
+```
+
+EC2
+
+```text
+id
+
+ami
+
+instance_type
+
+private_ip
+
+public_ip
+```
+
+---
+
+# 7. Referencing Data Sources
+
+You can use Data Source values in Resources.
+
+Example
+
+Read VPC
+
+```hcl
+data "aws_vpc" "main" {
+
+  default = true
+
+}
+```
+
+Create Subnet
+
+```hcl
+resource "aws_subnet" "public" {
+
+  vpc_id = data.aws_vpc.main.id
+
+}
+```
+
+---
+
+## Explanation
+
+Terraform first reads:
+
+```text
+Default VPC
+```
+
+Then creates:
+
+```text
+Subnet inside that VPC
+```
+
+---
+
+## Real-World Scenario
+
+Company already has
+
+```text
+Production VPC
+```
+
+Terraform reads it.
+
+Then creates
+
+```text
+EC2
+
+Load Balancer
+
+RDS
+```
+
+inside that VPC.
+
+---
+
+# 8. Filtering Data Sources
+
+Sometimes AWS contains many resources.
+
+Terraform needs to find the correct one.
+
+Use filters.
+
+---
+
+## Example
+
+Find Ubuntu AMI
+
+```hcl
+data "aws_ami" "ubuntu" {
+
+  most_recent = true
+
+}
+```
+
+Terraform searches AWS.
+
+Returns:
+
+```text
+Latest Ubuntu AMI
+```
+
+---
+
+## Another Example
+
+Filter by Name
+
+```hcl
+data "aws_security_group" "web" {
+
+  filter {
+
+    name = "group-name"
+
+    values = ["web-sg"]
+
+  }
+
+}
+```
+
+Terraform finds:
+
+```text
+web-sg
+```
+
+---
+
+# Why Filters?
+
+Suppose AWS has:
+
+```text
+web-sg
+
+database-sg
+
+monitoring-sg
+
+jenkins-sg
+```
+
+Terraform needs exactly one.
+
+Filters help identify it.
+
+---
+
+# 9. Common AWS Data Sources
+
+Here are some frequently used Data Sources.
+
+---
+
+## VPC
+
+```hcl
+data "aws_vpc" "main" {
+
+}
+```
+
+Reads an existing VPC.
+
+---
+
+## Subnet
+
+```hcl
+data "aws_subnet" "public" {
+
+}
+```
+
+Reads an existing subnet.
+
+---
+
+## Security Group
+
+```hcl
+data "aws_security_group" "web" {
+
+}
+```
+
+Reads an existing Security Group.
+
+---
+
+## AMI
+
+```hcl
+data "aws_ami" "ubuntu" {
+
+}
+```
+
+Finds an existing Amazon Machine Image.
+
+---
+
+## Availability Zones
+
+```hcl
+data "aws_availability_zones" "available" {
+
+}
+```
+
+Returns
+
+```text
+ap-south-1a
+
+ap-south-1b
+
+ap-south-1c
+```
+
+---
+
+## Caller Identity
+
+```hcl
+data "aws_caller_identity" "current" {
+
+}
+```
+
+Returns
+
+```text
+AWS Account ID
+
+User ARN
+
+User ID
+```
+
+Useful in automation.
+
+---
+
+# 10. Combining Data Sources and Resources
+
+This is how companies usually use Terraform.
+
+Step 1
+
+Read existing infrastructure.
+
+Step 2
+
+Create new infrastructure.
+
+Example:
+
+```text
+Read Existing VPC
+
+↓
+
+Read Existing Security Group
+
+↓
+
+Create EC2
+
+↓
+
+Create Load Balancer
+```
+
+---
+
+## Example
+
+```hcl
+data "aws_vpc" "main" {
+
+}
+```
+
+↓
+
+```hcl
+resource "aws_subnet" "public" {
+
+}
+```
+
+↓
+
+```hcl
+resource "aws_instance" "web" {
+
+}
+```
+
+Terraform combines old and new infrastructure.
+
+---
+
+# 11. Real-World Industry Scenarios
+
+## Scenario 1
+
+Network Team owns networking.
+
+They already created:
+
+```text
+VPC
+
+Subnets
+
+NAT Gateway
+
+Route Tables
+```
+
+Application Team
+
+creates
+
+```text
+EC2
+
+RDS
+
+Load Balancer
+```
+
+using Data Sources.
+
+---
+
+## Scenario 2
+
+Security Team created
+
+```text
+Security Groups
+```
+
+Developers deploy EC2.
+
+Terraform reads the Security Group.
+
+Developers never recreate it.
+
+---
+
+## Scenario 3
+
+Your company creates a new EC2 every day.
+
+Instead of hardcoding the AMI:
+
+```text
+ami-123456
+```
+
+Terraform automatically fetches the latest approved AMI using a Data Source.
+
+---
+
+## Scenario 4
+
+Large Enterprise
+
+Shared Infrastructure
+
+```text
+Networking Team
+
+↓
+
+Shared VPC
+
+↓
+
+Multiple Application Teams
+
+↓
+
+Terraform Data Sources
+
+↓
+
+Deploy Applications
+```
+
+Nobody duplicates infrastructure.
+
+---
+
+# 12. Best Practices
+
+### Use Data Sources for Existing Infrastructure
+
+Don't recreate shared resources.
+
+---
+
+### Avoid Hardcoding IDs
+
+❌ Bad
+
+```hcl
+vpc_id = "vpc-123456"
+```
+
+✅ Good
+
+```hcl
+vpc_id = data.aws_vpc.main.id
+```
+
+---
+
+### Use Filters Carefully
+
+Ensure filters return only one expected resource.
+
+---
+
+### Don't Mix Ownership
+
+If another team manages a resource,
+
+read it using a Data Source instead of creating it.
+
+---
+
+### Use Meaningful Names
+
+Good
+
+```hcl
+data "aws_vpc" "production"
+```
+
+Bad
+
+```hcl
+data "aws_vpc" "abc"
+```
+
+---
+
+# 13. Common Interview Questions
+
+### Q1. What is a Data Source?
+
+**Answer:**
+
+A Data Source reads information about existing infrastructure without creating or modifying it.
+
+---
+
+### Q2. What is the difference between a Resource and a Data Source?
+
+**Answer:**
+
+A Resource creates and manages infrastructure.
+
+A Data Source only reads existing infrastructure.
+
+---
+
+### Q3. Can a Data Source create resources?
+
+**Answer:**
+
+No.
+
+It is read-only.
+
+---
+
+### Q4. Why do companies use Data Sources?
+
+**Answer:**
+
+Because many resources like VPCs, Security Groups, and Subnets are already managed by other teams and should not be recreated.
+
+---
+
+### Q5. Why shouldn't we hardcode a VPC ID?
+
+**Answer:**
+
+Hardcoded IDs make the code less portable and harder to maintain. Data Sources fetch the correct ID dynamically.
+
+---
+
+### Q6. Can Resources and Data Sources be used together?
+
+**Answer:**
+
+Yes.
+
+A common pattern is to read existing infrastructure using Data Sources and then create new resources that reference it.
+
+---
+
+# 14. Module Summary
+
+You now understand:
+
+* What Data Sources are.
+* How they differ from Resources.
+* How to read existing infrastructure.
+* How Data Sources return attributes.
+* How to reference Data Source values.
+* How filtering works.
+* Common AWS Data Sources.
+* How enterprises combine Data Sources with Resources.
+* Best practices for working with shared infrastructure.
+
+---
+
+# Quick Revision Table
+
+| Concept         | One-Line Explanation                                      |
+| --------------- | --------------------------------------------------------- |
+| Data Source     | Reads existing infrastructure.                            |
+| `data` Block    | Declares a Data Source.                                   |
+| Resource        | Creates new infrastructure.                               |
+| Data Attributes | Information returned by an existing resource.             |
+| Filter          | Helps Terraform find the correct existing resource.       |
+| Resource + Data | Read existing resources, then create new ones using them. |
+
+---
+
+# 🎯 Interview Scenario (Very Common)
+
+Suppose your interviewer says:
+
+> "Our networking team already created the VPC and Subnets. Your team only needs to deploy EC2 instances. How would you do it in Terraform?"
+
+**Correct approach:**
+
+* Use **Data Sources** to read the existing VPC and Subnets.
+* Reference their IDs in your EC2 resource.
+* Do **not** create a new VPC or Subnet.
+
+This demonstrates that you understand **resource ownership**, which is a common practice in enterprise environments.
+
+---
